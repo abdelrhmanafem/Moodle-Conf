@@ -1,0 +1,101 @@
+CLI Commands for Moodle Configuration
+These commands allow you to Check (grep) and Update (sed) your configurations from the command line. These are ideal for User Data scripts, CI/CD pipelines, or Golden AMI builds.
+
+NOTE
+
+Adjust PHP_INI and MOODLE_CONFIG paths to match your actual server paths. Common PHP paths: /etc/php/8.1/fpm/php.ini, /etc/php/8.2/fpm/php.ini Common Moodle path: /var/www/html/moodle/config.php
+
+1. PHP Configuration (php.ini)
+Set the file path variable:
+
+PHP_INI="/etc/php/8.3/fpm/php.ini" # Update for your PHP version
+Max Input Vars (Crucial)
+Check:
+
+grep -E "^;?\s*max_input_vars" $PHP_INI
+Update (Set to 10000):
+
+# Uncomments if commented, and sets value
+sudo sed -i -E 's/^;?\s*max_input_vars\s*=.*/max_input_vars = 10000/' $PHP_INI
+Memory Limit
+Check:
+
+grep -E "^;?\s*memory_limit" $PHP_INI
+Update (Set to 512M):
+
+sudo sed -i -E 's/^;?\s*memory_limit\s*=.*/memory_limit = 512M/' $PHP_INI
+OpCache Memory
+Check:
+
+grep -E "^;?\s*opcache.memory_consumption" $PHP_INI
+Update (Set to 512):
+
+sudo sed -i -E 's/^;?\s*opcache.memory_consumption\s*=.*/opcache.memory_consumption = 512/' $PHP_INI
+Max Execution Time
+Check:
+
+grep -E "^;?\s*max_execution_time" $PHP_INI
+Update (Set to 300):
+
+sudo sed -i -E 's/^;?\s*max_execution_time\s*=.*/max_execution_time = 300/' $PHP_INI
+Upload Limit (FileSize)
+Check:
+
+grep -E "^;?\s*upload_max_filesize" $PHP_INI
+Update (Set to 100M):
+
+sudo sed -i -E 's/^;?\s*upload_max_filesize\s*=.*/upload_max_filesize = 100M/' $PHP_INI
+Upload Limit (Post Size)
+Check:
+
+grep -E "^;?\s*post_max_size" $PHP_INI
+Update (Set to 100M):
+
+sudo sed -i -E 's/^;?\s*post_max_size\s*=.*/post_max_size = 100M/' $PHP_INI
+OpCache Accelerated Files
+Check:
+
+grep -E "^;?\s*opcache.max_accelerated_files" $PHP_INI
+Update (Set to 30000):
+
+sudo sed -i -E 's/^;?\s*opcache.max_accelerated_files\s*=.*/opcache.max_accelerated_files = 30000/' $PHP_INI
+OpCache Enable
+Check:
+
+grep -E "^;?\s*opcache.enable" $PHP_INI
+Update (Enable):
+
+sudo sed -i -E 's/^;?\s*opcache.enable\s*=.*/opcache.enable = 1/' $PHP_INI
+2. Moodle Configuration (config.php)
+Set the file path variable:
+
+MOODLE_CONFIG="/var/www/html/config.php"
+WARNING
+
+These sed commands assume standard Moodle formatting ($CFG->variable = value;). If your config is dynamically generated or formatted differently, verify manually.
+
+SSL Proxy (Load Balancer)
+Check:
+
+grep "sslproxy" $MOODLE_CONFIG
+Update (Enable):
+
+# If line exists:
+sudo sed -i "s/.*sslproxy.*/\$CFG->sslproxy = true;/" $MOODLE_CONFIG
+Local Cache Directory (Performance)
+Check:
+
+grep "localcachedir" $MOODLE_CONFIG
+Update (Set to local disk):
+
+# If line exists:
+sudo sed -i "s|.*localcachedir.*|\$CFG->localcachedir = '/var/local/cache';|" $MOODLE_CONFIG
+3. Apache MPM Event (mpm_event.conf)
+Located usually at /etc/apache2/mods-available/mpm_event.conf.
+
+Check MaxRequestWorkers:
+
+grep "MaxRequestWorkers" /etc/apache2/mods-available/mpm_event.conf
+Update (Set to 1600):
+
+sudo sed -i 's/\s*MaxRequestWorkers\s*[0-9]*/\tMaxRequestWorkers\t\t 1600/' /etc/apache2/mods-available/mpm_event.conf
